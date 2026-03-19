@@ -1,0 +1,20 @@
+# Added by OrbStack: 'orb' SSH host for Linux machines
+# This only works if it's at the top of ssh_config (before any Host blocks).
+# This won't be added again if you remove it.
+Include ~/.orbstack/ssh/config
+
+
+# Steve Clawdbot Hetzner VPS (Main)
+Host steve clawdbot
+    HostName 138.199.229.229
+    User root
+    IdentityFile ~/.ssh/id_ed25519
+    StrictHostKeyChecking no
+
+# Scout Primary (Scout-Doctor / ZeroClaw)
+Host scout
+    HostName 91.99.213.115
+    User root
+    IdentityFile ~/.ssh/scout_key
+    StrictHostKeyChecking no
+

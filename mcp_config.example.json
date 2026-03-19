@@ -1,10 +1,8 @@
 {
     "mcpServers": {
-        "context-keep": {
-            "command": "/path/to/contextkeep/venv/bin/python",
-            "args": [
-                "/path/to/contextkeep/server.py"
-            ]
+        "contextkeep": {
+            "type": "http",
+            "url": "http://138.199.229.229:5100/mcp"
         }
     }
 }

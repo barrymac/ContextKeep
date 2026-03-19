@@ -21,6 +21,29 @@
 
 ---
 
+# 🚀 Second Brain Quick Connect
+
+Paste this into any Claude instance to connect to the shared second brain.
+
+### 1. MCP Config (add to `~/.claude/.mcp.json`)
+```json
+{
+  "mcpServers": {
+    "contextkeep": {
+      "type": "http",
+      "url": "http://138.199.229.229:5100/mcp"
+    }
+  }
+}
+```
+
+### 2. Session Handshake (DO FIRST)
+1. `mcp__contextkeep__list_recent_memories` → verify transport
+2. `mcp__contextkeep__store_memory(key="handshake_[name]", content="Connected.", tags="#onboarding")`
+3. `mcp__contextkeep__list_all_memories` → see existing keys
+
+---
+
 ## 🌟 Features
 
 *   **♾️ Infinite Context:** Store unlimited project details, preferences, decisions, and snippets — no expiry, no size cap.
@@ -172,18 +195,19 @@ Run ContextKeep on a home server and access it from any machine on your network:
 }
 ```
 
-### Option 3: SSE Mode (HTTP)
-Ideal for OpenCode, web apps, or any client that prefers HTTP transport:
+### Option 3: HTTP / SSE Mode (Cloud / Home Server)
+Ideal for OpenCode, web apps, or any client that prefers HTTP transport. For best results with modern clients (Antigravity, Claude Code), use the `/mcp` endpoint:
 ```json
 {
   "mcpServers": {
-    "context-keep": {
-      "transport": "sse",
-      "url": "http://localhost:5100/sse"
+    "contextkeep": {
+      "type": "http",
+      "url": "http://138.199.229.229:5100/mcp"
     }
   }
 }
 ```
+*(Legacy SSE support available at `http://localhost:5100/sse`)*
 
 ---
 
