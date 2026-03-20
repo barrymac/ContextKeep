@@ -145,12 +145,17 @@ def get_tasks():
             memory = memory_manager.retrieve_memory(task_id)
             enriched_task = {
                 'task_id': task_id,
+                'key': task_id,  # For JS compatibility
                 'title': task.get('title', task_id),
                 'description': task.get('description', ''),
+                'content': '',
                 'column': task['column'],
                 'position': task['position'],
+                'priority': task.get('priority', 'medium'),
+                'assignee': task.get('assignee', ''),
                 'created_at': task.get('created_at', ''),
-                'updated_at': task.get('updated_at', '')
+                'updated_at': task.get('updated_at', ''),
+                'tags': []
             }
             # Add memory content if available
             if memory:
