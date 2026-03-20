@@ -12,7 +12,7 @@
 </head>
 
 <body>
-    <div class="container">
+    <div class="app-container">
         <header>
             <div class="header-inner">
                 <div class="logo-block">
@@ -24,14 +24,47 @@
                 </div>
                 <div class="header-stats">
                     <div class="stat-chip">
-                        <span class="stat-label">Memories</span>
+                        <span class="stat-label" id="statLabel">Memories</span>
                         <span class="stat-value" id="memoryCount">—</span>
                     </div>
                 </div>
             </div>
         </header>
 
-        <div class="toolbar">
+        <aside class="sidebar">
+            <nav class="sidebar-nav">
+                <div class="sidebar-section">
+                    <button class="sidebar-item active" data-filter="all">
+                        <span class="sidebar-icon">🏠</span>
+                        <span class="sidebar-label">All Memories</span>
+                        <span class="sidebar-count" id="allCount">—</span>
+                    </button>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">
+                        <span>📡</span>
+                        <span>Servers</span>
+                    </div>
+                    <div id="serverTree" class="sidebar-tree">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+
+                <div class="sidebar-section">
+                    <div class="sidebar-section-title">
+                        <span>💻</span>
+                        <span>Local Agents</span>
+                    </div>
+                    <div id="localTree" class="sidebar-tree">
+                        <!-- Dynamically populated -->
+                    </div>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="toolbar">
             <div class="search-bar">
                 <span class="search-icon">⌕</span>
                 <input type="text" id="searchInput" placeholder="Search by title, key, or content..." />
@@ -40,6 +73,7 @@
                 <button id="gridViewBtn" class="btn btn-view active" title="Grid View">⊞ Grid</button>
                 <button id="listViewBtn" class="btn btn-view" title="List View">☰ List</button>
                 <button id="calendarViewBtn" class="btn btn-view" title="Calendar View">📅 Calendar</button>
+                <a href="/job-board" class="btn btn-view" title="Kanban Board">📋 Kanban</a>
                 <button id="newMemoryBtn" class="btn btn-primary">+ New Memory</button>
             </div>
         </div>
@@ -49,13 +83,14 @@
         </div>
 
         <div id="calendarContainer" class="calendar-view" style="display: none;">
-            <div class="calendar-nav">
-                <button id="calPrevBtn" class="btn btn-view" onclick="prevMonth()">‹ Prev</button>
-                <h2 id="calMonthLabel" class="cal-month-title"></h2>
-                <button id="calNextBtn" class="btn btn-view" onclick="nextMonth()">Next ›</button>
+                <div class="calendar-nav">
+                    <button id="calPrevBtn" class="btn btn-view" onclick="prevMonth()">‹ Prev</button>
+                    <h2 id="calMonthLabel" class="cal-month-title"></h2>
+                    <button id="calNextBtn" class="btn btn-view" onclick="nextMonth()">Next ›</button>
+                </div>
+                <div id="calendarGrid"></div>
             </div>
-            <div id="calendarGrid"></div>
-        </div>
+        </main>
     </div>
 
     <!-- New Memory Modal -->
