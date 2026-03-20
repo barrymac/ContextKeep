@@ -29,9 +29,10 @@ echo ""
 read -p "Start local WebUI? (y/n) " -n 1 -r
 echo ""
 if [[ $REPLY =~ ^[Yy]$ ]]; then
-    echo "🚀 Starting local WebUI at http://localhost:5000"
+    echo "🚀 Starting local WebUI at http://localhost:5001"
+    echo "📋 Kanban Board: http://localhost:5001/job-board"
     echo "Press Ctrl+C to stop"
     cd "$LOCAL_DIR"
     source venv/bin/activate
-    python webui.py --host 0.0.0.0 --port 5000
+    python webui.py
 fi

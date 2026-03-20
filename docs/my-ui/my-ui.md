@@ -91,7 +91,7 @@ Opens at: http://localhost:5001
 ./sync-from-server.sh
 ```
 
-Downloads all memories from server to local.
+Downloads all memories from server to local, then prompts to start WebUI on port 5001.
 
 ---
 
@@ -112,25 +112,29 @@ Starts local WebUI on port 5001.
 
 ```
 Usage: ./start-local-webui.sh
-Opens: http://localhost:5001
+Opens: http://localhost:5001 (Memory Manager + Kanban Board)
 Stop: Ctrl+C
+```
+
+### `sync-from-server.sh`
+Backs up server memories to local, then prompts to start WebUI.
+
+```
+Usage: ./sync-from-server.sh
+Downloads to: ~/Documents/ContextKeep/data/memories/
+Prompts: Start local WebUI? (y/n)
+Opens: http://localhost:5001 (if yes)
 ```
 
 ### `connect-webui.sh`
 Creates SSH tunnel to access remote WebUI locally (port 5001).
 
+> ⚠️ **Warning:** Remote server does NOT have Kanban feature. Use start-local-webui.sh instead.
+
 ```
 Usage: ./connect-webui.sh
-Opens: http://localhost:5001
+Opens: http://localhost:5001 (remote - no Kanban)
 Stop: Ctrl+C
-```
-
-### `sync-from-server.sh`
-Backs up server memories to local.
-
-```
-Usage: ./sync-from-server.sh
-Downloads to: ~/Documents/ContextKeep/data/memories/
 ```
 
 ### `push-to-server.sh`
