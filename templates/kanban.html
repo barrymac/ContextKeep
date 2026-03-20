@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ContextKeep - Job Board</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+    <div class="app-container kanban-main">
+        <header>
+            <div class="header-inner">
+                <div class="logo-block">
+                    <span class="logo-icon">📋</span>
+                    <div>
+                        <h1>ContextKeep</h1>
+                        <p class="subtitle">Job Board <span class="version-badge">Kanban</span></p>
+                    </div>
+                </div>
+                <div class="header-stats">
+                    <div class="stat-chip">
+                        <span class="stat-label">Tasks</span>
+                        <span class="stat-value" id="taskCount">—</span>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            <div class="toolbar kanban-toolbar">
+                <div class="search-bar">
+                    <span class="search-icon">⌕</span>
+                    <input type="text" id="searchInput" placeholder="Search tasks by title or content..." />
+                </div>
+                <div class="kanban-actions">
+                    <button id="syncBtn" class="btn btn-secondary" title="Sync Tasks">↻ Sync</button>
+                    <button id="newTaskBtn" class="btn btn-primary">+ New Task</button>
+                    <a href="/" class="btn btn-view">🧠 Memories</a>
+                </div>
+            </div>
+
+            <div id="kanbanBoard" class="kanban-board">
+                <!-- Columns will be rendered by kanban.js -->
+            </div>
+        </main>
+    </div>
+
+    <!-- New Task Modal -->
+    <div id="newTaskModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Create New Task</h2>
+
+            <label class="field-label">Task ID <span class="field-hint">(auto-prefixed)</span></label>
+            <input type="text" id="newTaskId" class="edit-title" placeholder="e.g. fix-login-bug" />
+
+            <label class="field-label">Title</label>
+            <input type="text" id="newTaskTitle" class="edit-title" placeholder="Task title" />
+
+            <label class="field-label">Content</label>
+            <textarea id="newTaskContent" class="edit-content" placeholder="Task description..."></textarea>
+
+            <div class="form-row">
+                <div>
+                    <label class="field-label">Column</label>
+                    <select id="newTaskColumn" class="edit-title">
+                        <option value="ready">Ready</option>
+                        <option value="blocked">Blocked</option>
+                        <option value="fabio_queue">Fabio's Queue</option>
+                        <option value="in_progress">In Progress</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label">Priority</label>
+                    <select id="newTaskPriority" class="edit-title">
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="low">Low</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label">Assignee</label>
+                    <select id="newTaskAssignee" class="edit-title">
+                        <option value="">Unassigned</option>
+                        <option value="fabio">Fabio</option>
+                        <option value="steve">Steve</option>
+                        <option value="scout">Scout</option>
+                        <option value="claude_code">Claude Code</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button id="createTaskBtn" class="btn btn-primary">Create Task</button>
+                <button class="btn btn-secondary close">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Task Modal -->
+    <div id="editTaskModal" class="modal">
+        <div class="modal-content">
+            <span class="close">&times;</span>
+            <h2>Edit Task</h2>
+
+            <label class="field-label">Title</label>
+            <input type="text" id="editTaskTitle" class="edit-title" placeholder="Task title" />
+
+            <label class="field-label">Content</label>
+            <textarea id="editTaskContent" class="edit-content" placeholder="Task description..."></textarea>
+
+            <div class="form-row">
+                <div>
+                    <label class="field-label">Priority</label>
+                    <select id="editTaskPriority" class="edit-title">
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                        <option value="low">Low</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="field-label">Assignee</label>
+                    <select id="editTaskAssignee" class="edit-title">
+                        <option value="">Unassigned</option>
+                        <option value="fabio">Fabio</option>
+                        <option value="steve">Steve</option>
+                        <option value="scout">Scout</option>
+                        <option value="claude_code">Claude Code</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="modal-actions">
+                <button id="saveTaskBtn" class="btn btn-primary">Save Changes</button>
+                <button class="btn btn-secondary close">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/static/js/kanban.js"></script>
+</body>
+
+</html>
