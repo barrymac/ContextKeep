@@ -53,27 +53,26 @@ ContextKeep has two components:
 
 ## Access Options
 
-### Option 1: Local WebUI (Recommended)
+### Option 1: Local WebUI (RECOMMENDED - Has Kanban)
 
 Run locally with synced data:
 
 ```bash
-./start-local-webui.sh
+./sync-from-server.sh   # First time: download server data
+./start-local-webui.sh  # Start WebUI
 ```
 
 Opens at: http://localhost:5001
 
 Features:
-- Memory Manager at `/`
-- Kanban Job Board at `/job-board`
+- ✅ Memory Manager at `/`
+- ✅ Kanban Job Board at `/job-board`
 
 ---
 
-### Option 2: Server WebUI via SSH Tunnel (LEGACY)
+### Option 2: Remote WebUI via SSH Tunnel (No Kanban)
 
-> ⚠️ **Warning:** The remote server does NOT have the Kanban Job Board feature. Use Option 1 (Local WebUI) for full features.
-
-Connect to the server's WebUI through an SSH tunnel:
+Connect directly to server's WebUI:
 
 ```bash
 ./connect-webui.sh
@@ -81,7 +80,9 @@ Connect to the server's WebUI through an SSH tunnel:
 
 Opens at: http://localhost:5001
 
-**Note:** Tunnel maps remote 5000 → local 5001 to avoid AirPlay conflict.
+Limitations:
+- ❌ No Kanban Job Board (server doesn't have it)
+- ✅ Memory Manager works
 
 ---
 
