@@ -22,6 +22,18 @@ class TaskManager:
 
     COLUMNS = ['blocked', 'fabio', 'ready', 'in_progress', 'done', 'archive']
 
+    # Tag to column mapping
+    TAG_COLUMN_MAP = {
+        'blocked': 'blocked',
+        'fabio': 'fabio',
+        'fabio_queue': 'fabio',
+        'ready': 'ready',
+        'in_progress': 'in_progress',
+        'wip': 'in_progress',
+        'done': 'done',
+        'archive': 'archive',
+    }
+
     def __init__(self, db_path: str = None):
         """Initialize TaskManager with SQLite database.
 
@@ -100,6 +112,33 @@ class TaskManager:
         """
         if column in self.COLUMNS:
             return column
+        return 'ready'
+
+    def detect_column_from_tags(self, tags: List[str]) -> str:
+        """Detect the appropriate column from task tags.
+
+        Args:
+            tags: List of tags (e.g., ['#task', '#blocked', '#high'])
+
+        Returns:
+            Column name based on tags, defaults to 'ready' if no column tag found.
+        """
+        if not tags:
+            return 'ready'
+
+        # Normalize tags (remove #, lowercase)
+        normalized_tags = [t.lower().lstrip('#') for t in tags]
+
+        # Check for column-defining tags in priority order
+        for column in ['blocked', 'done', 'archive', 'in_progress', 'fabio', 'ready']:
+            if column in normalized_tags:
+                return column
+            # Check aliases
+            if column == 'in_progress' and 'wip' in normalized_tags:
+                return 'in_progress'
+            if column == 'fabio' and 'fabio_queue' in normalized_tags:
+                return 'fabio'
+
         return 'ready'
 
     def _get_next_position(self, column: str) -> int:

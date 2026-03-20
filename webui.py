@@ -278,11 +278,15 @@ def sync_tasks():
             # Check if task exists in SQLite
             existing = task_manager.get_task(task_id)
             if existing is None:
+                # Detect column from tags
+                tags = mem.get('tags', [])
+                column = task_manager.detect_column_from_tags(tags)
+
                 # Create task in SQLite
                 task_manager.create_task(
                     task_id=task_id,
                     title=mem.get('title', task_id),
-                    column='ready',
+                    column=column,
                     description=mem.get('content', '')[:200]
                 )
                 synced_count += 1
