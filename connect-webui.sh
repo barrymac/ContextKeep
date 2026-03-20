@@ -4,12 +4,12 @@
 
 SERVER="root@138.199.229.229"
 REMOTE_PORT=5000
-LOCAL_PORT=5000
+LOCAL_PORT=5001
 
 echo "🧠 ContextKeep WebUI Tunnel"
 echo "=========================="
 echo "Server: $SERVER"
-echo "Local URL: http://localhost:$LOCAL_PORT"
+echo "Local URL: http://localhost:5001"
 echo ""
 echo "Press Ctrl+C to close tunnel"
 echo ""

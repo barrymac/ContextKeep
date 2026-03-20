@@ -2,12 +2,12 @@
 
 // ─── Constants ───
 const COLUMNS = [
-    { id: 'blocked', name: 'Blocked', icon: 'red_circle' },
-    { id: 'fabio', name: "Fabio's Queue", icon: 'bust_in_silhouette' },
-    { id: 'ready', name: 'Ready', icon: 'clipboard' },
-    { id: 'in_progress', name: 'In Progress', icon: 'zap' },
-    { id: 'done', name: 'Done', icon: 'white_check_mark' },
-    { id: 'archive', name: 'Archive', icon: 'package' }
+    { id: 'blocked', name: 'Blocked', icon: '🔴' },
+    { id: 'fabio', name: "Fabio's Queue", icon: '👤' },
+    { id: 'ready', name: 'Ready', icon: '📋' },
+    { id: 'in_progress', name: 'In Progress', icon: '⚡' },
+    { id: 'done', name: 'Done', icon: '✅' },
+    { id: 'archive', name: 'Archive', icon: '📦' }
 ];
 
 const COLUMN_ORDER = {
@@ -265,9 +265,9 @@ function createTaskCard(task) {
                 </span>
             ` : ''}
             <div class="task-actions">
-                ${canMoveNext ? `<button class="task-action-btn" onclick="moveToNext('${escapeHtml(task.key)}', '${task.column}')" title="Move to next column">right_arrow</button>` : ''}
-                <button class="task-action-btn" onclick="openEditModal('${escapeHtml(task.key)}')" title="Edit task">memo</button>
-                <button class="task-action-btn task-action-delete" onclick="deleteTask('${escapeHtml(task.key)}')" title="Delete task">wastebasket</button>
+                ${canMoveNext ? `<button class="task-action-btn" onclick="moveToNext('${escapeHtml(task.key)}', '${task.column}')" title="Move to next column">→</button>` : ''}
+                <button class="task-action-btn" onclick="openEditModal('${escapeHtml(task.key)}')" title="Edit task">✏️</button>
+                <button class="task-action-btn task-action-delete" onclick="deleteTask('${escapeHtml(task.key)}')" title="Delete task">🗑️</button>
             </div>
         </div>
     `;

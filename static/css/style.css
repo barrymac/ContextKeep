@@ -879,10 +879,23 @@ header h1 {
 .agent-badge[data-agent^="hunter_"] { border-color: rgba(249, 115, 22, 0.3); background: rgba(249, 115, 22, 0.1); }
 
 /* ─── Kanban Board Styles ─── */
+.kanban-page {
+    display: flex !important;
+    flex-direction: column !important;
+    height: 100vh !important;
+}
+
+.kanban-page header {
+    flex-shrink: 0;
+}
+
 .kanban-main {
-    grid-column: 1 / -1;
+    flex: 1;
     padding: 1.5rem 2rem;
-    overflow-y: auto;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
 }
 
 .kanban-toolbar {
@@ -890,6 +903,7 @@ header h1 {
     gap: 1rem;
     margin-bottom: 1.5rem;
     align-items: center;
+    flex-shrink: 0;
 }
 
 .kanban-actions {
@@ -899,10 +913,14 @@ header h1 {
 }
 
 .kanban-board {
-    display: grid;
-    grid-template-columns: repeat(6, 1fr);
+    display: flex;
     gap: 1rem;
-    min-height: calc(100vh - 200px);
+    flex: 1;
+    overflow-x: auto;
+    overflow-y: auto;
+    padding-bottom: 1rem;
+    align-items: flex-start;
+    min-height: 0;
 }
 
 /* Kanban Columns */
@@ -913,6 +931,9 @@ header h1 {
     display: flex;
     flex-direction: column;
     min-height: 400px;
+    min-width: 280px;
+    max-width: 320px;
+    flex: 0 0 280px;
 }
 
 .column-header {
@@ -954,7 +975,7 @@ header h1 {
     transition: var(--transition);
 }
 
-.column-body.drop-target {
+.column-body.drag-over {
     background: var(--cyan-dim);
     border: 2px dashed var(--cyan);
     border-radius: var(--radius-md);
@@ -1060,27 +1081,25 @@ header h1 {
     padding-top: 0.6rem;
 }
 
-.task-btn {
+.task-action-btn {
     flex: 1;
-    padding: 0.35rem 0.5rem;
+    padding: 0.4rem 0.5rem;
     background: var(--bg);
     border: 1px solid var(--border);
     border-radius: var(--radius-sm);
     color: var(--text-mid);
-    font-size: 0.72rem;
-    font-weight: 500;
+    font-size: 0.85rem;
     cursor: pointer;
     transition: var(--transition);
-    font-family: var(--font-ui);
 }
 
-.task-btn:hover {
+.task-action-btn:hover {
     background: var(--bg-hover);
     color: var(--text);
     border-color: var(--border-bright);
 }
 
-.task-btn-danger:hover {
+.task-action-delete:hover {
     background: rgba(248, 113, 113, 0.15);
     color: var(--danger);
     border-color: rgba(248, 113, 113, 0.3);
