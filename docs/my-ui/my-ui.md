@@ -69,7 +69,9 @@ Features:
 
 ---
 
-### Option 2: Server WebUI via SSH Tunnel
+### Option 2: Server WebUI via SSH Tunnel (LEGACY)
+
+> ⚠️ **Warning:** The remote server does NOT have the Kanban Job Board feature. Use Option 1 (Local WebUI) for full features.
 
 Connect to the server's WebUI through an SSH tunnel:
 
