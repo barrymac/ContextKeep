@@ -307,6 +307,48 @@ class TaskManager:
 
         return True
 
+    def update_task(
+        self,
+        task_id: str,
+        title: str = None,
+        description: str = None
+    ) -> Optional[Dict[str, Any]]:
+        """Update a task's metadata.
+
+        Args:
+            task_id: Task identifier.
+            title: New title (optional).
+            description: New description (optional).
+
+        Returns:
+            Updated task data or None if task not found.
+        """
+        # Check if task exists
+        task = self.get_task(task_id)
+        if task is None:
+            return None
+
+        now = datetime.now().astimezone().isoformat()
+
+        # Use existing values if not provided
+        if title is None:
+            title = task['title']
+        if description is None:
+            description = task['description']
+
+        conn = self._get_connection()
+        cursor = conn.cursor()
+
+        cursor.execute(
+            'UPDATE task_metadata SET title = ?, description = ?, updated_at = ? WHERE task_id = ?',
+            (title, description, now, task_id)
+        )
+
+        conn.commit()
+        self._close_connection(conn)
+
+        return self.get_task(task_id)
+
 
 # Global instance
 task_manager = TaskManager()

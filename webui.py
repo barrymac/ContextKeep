@@ -122,6 +122,170 @@ def search_memories():
     except Exception as e:
         return jsonify({'success': False, 'error': str(e)}), 500
 
+# === Task/Kanban API Routes ===
+from core.task_manager import task_manager
+
+@app.route('/job-board')
+def kanban_board():
+    """Serve the Kanban board page"""
+    return render_template('kanban.html')
+
+@app.route('/api/tasks', methods=['GET'])
+def get_tasks():
+    """Get all tasks, merge with memory content"""
+    try:
+        # Get all tasks from SQLite
+        tasks = task_manager.get_all_tasks()
+
+        # Merge with memory content
+        enriched_tasks = []
+        for task in tasks:
+            task_id = task['task_id']
+            # Try to get additional content from memory
+            memory = memory_manager.retrieve_memory(task_id)
+            enriched_task = {
+                'task_id': task_id,
+                'title': task.get('title', task_id),
+                'description': task.get('description', ''),
+                'column': task['column'],
+                'position': task['position'],
+                'created_at': task.get('created_at', ''),
+                'updated_at': task.get('updated_at', '')
+            }
+            # Add memory content if available
+            if memory:
+                enriched_task['content'] = memory.get('content', '')
+                enriched_task['tags'] = memory.get('tags', [])
+            enriched_tasks.append(enriched_task)
+
+        return jsonify({'success': True, 'tasks': enriched_tasks})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tasks', methods=['POST'])
+def create_task():
+    """Create memory + SQLite entry, auto-prefix key with 'job_task_'"""
+    try:
+        data = request.json
+        title = data.get('title', 'Untitled Task')
+        description = data.get('description', '')
+        column = data.get('column', 'ready')
+        tags = data.get('tags', [])
+        key = data.get('key', '')
+
+        # Auto-prefix key with 'job_task_' if not already prefixed
+        if key:
+            if not key.startswith('job_task_'):
+                task_id = f'job_task_{key}'
+            else:
+                task_id = key
+        else:
+            # Generate a unique key
+            import uuid
+            task_id = f'job_task_{uuid.uuid4().hex[:8]}'
+
+        # Create in SQLite
+        task = task_manager.create_task(
+            task_id=task_id,
+            title=title,
+            column=column,
+            description=description
+        )
+
+        # Create in memory storage
+        content = data.get('content', description)
+        memory_manager.store_memory(task_id, content, tags, title)
+
+        return jsonify({'success': True, 'task': task})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tasks/<key>/move', methods=['PUT'])
+def move_task(key):
+    """Move task to different column"""
+    try:
+        data = request.json
+        new_column = data.get('column', 'ready')
+
+        task = task_manager.move_task(key, new_column)
+        if task is None:
+            return jsonify({'success': False, 'error': 'Task not found'}), 404
+
+        return jsonify({'success': True, 'task': task})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tasks/<key>', methods=['PUT'])
+def update_task(key):
+    """Update task content and metadata"""
+    try:
+        data = request.json
+        title = data.get('title', '')
+        description = data.get('description', '')
+        tags = data.get('tags', [])
+        content = data.get('content', description)
+
+        # Get existing task
+        existing_task = task_manager.get_task(key)
+        if existing_task is None:
+            return jsonify({'success': False, 'error': 'Task not found'}), 404
+
+        # Update memory storage
+        memory_manager.store_memory(key, content, tags, title)
+
+        # Update SQLite metadata
+        task = task_manager.update_task(key, title=title, description=description)
+
+        return jsonify({'success': True, 'task': task})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tasks/<key>', methods=['DELETE'])
+def delete_task(key):
+    """Delete from both memory and SQLite"""
+    try:
+        # Check if task exists
+        task = task_manager.get_task(key)
+        if task is None:
+            return jsonify({'success': False, 'error': 'Task not found'}), 404
+
+        # Delete from SQLite
+        task_manager.delete_task(key)
+
+        # Delete from memory storage
+        memory_manager.delete_memory(key)
+
+        return jsonify({'success': True})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
+@app.route('/api/tasks/sync', methods=['POST'])
+def sync_tasks():
+    """Sync task memories to SQLite index"""
+    try:
+        # Get all memories with job_task_ prefix
+        all_memories = memory_manager.list_memories()
+        task_memories = [m for m in all_memories if m['key'].startswith('job_task_')]
+
+        synced_count = 0
+        for mem in task_memories:
+            task_id = mem['key']
+            # Check if task exists in SQLite
+            existing = task_manager.get_task(task_id)
+            if existing is None:
+                # Create task in SQLite
+                task_manager.create_task(
+                    task_id=task_id,
+                    title=mem.get('title', task_id),
+                    column='ready',
+                    description=mem.get('content', '')[:200]
+                )
+                synced_count += 1
+
+        return jsonify({'success': True, 'synced_count': synced_count})
+    except Exception as e:
+        return jsonify({'success': False, 'error': str(e)}), 500
+
 if __name__ == '__main__':
     print("🌐 Starting ContextKeep V1.2 WebUI...")
     print("📍 Access at: http://localhost:5000")
