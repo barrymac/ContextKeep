@@ -4,7 +4,27 @@
 
 ContextKeep has two components:
 1. **MCP Server** (port 5100) - For agent memory access
-2. **WebUI** (port 5000) - Human-friendly memory management
+2. **WebUI** (port 5001) - Human-friendly memory management + Kanban Job Board
+
+> **Note:** Port 5001 used instead of 5000 due to macOS AirPlay Receiver blocking port 5000.
+
+---
+
+## Features
+
+### Memory Manager
+- View, create, edit, delete memories
+- Search by title, key, or content
+- Grid/List/Calendar views
+- Sidebar with server/agent grouping
+
+### Kanban Job Board
+- 6-column task management: 🔴 Blocked → 👤 Fabio's Queue → 📋 Ready → ⚡ In Progress → ✅ Done → 📦 Archive
+- Drag-and-drop task cards
+- Priority badges (High/Medium/Low)
+- Assignee tracking (Fabio, Steve, Scout, Claude Code)
+- Tasks stored as memories with `job_task_` prefix
+- Access: http://localhost:5001/job-board
 
 ---
 
@@ -17,6 +37,7 @@ ContextKeep has two components:
 | SSH Alias | `steve` (in `~/.ssh/config`) |
 | Project Path | `/root/ContextKeep/` |
 | Data Path | `/root/ContextKeep/data/memories/` |
+| Tasks DB | `/root/ContextKeep/data/tasks.db` |
 
 ---
 
@@ -24,7 +45,7 @@ ContextKeep has two components:
 
 | Port | Service | Status |
 |------|---------|--------|
-| 5000 | ContextKeep WebUI | Running (via nohup) |
+| 5001 | ContextKeep WebUI | Running (via nohup) |
 | 5100 | ContextKeep MCP Server | Running (systemd: `contextkeep.service`) |
 | 8080 | Docker proxy | Running |
 
@@ -32,7 +53,23 @@ ContextKeep has two components:
 
 ## Access Options
 
-### Option 1: Server WebUI via SSH Tunnel
+### Option 1: Local WebUI (Recommended)
+
+Run locally with synced data:
+
+```bash
+./start-local-webui.sh
+```
+
+Opens at: http://localhost:5001
+
+Features:
+- Memory Manager at `/`
+- Kanban Job Board at `/job-board`
+
+---
+
+### Option 2: Server WebUI via SSH Tunnel
 
 Connect to the server's WebUI through an SSH tunnel:
 
@@ -40,51 +77,23 @@ Connect to the server's WebUI through an SSH tunnel:
 ./connect-webui.sh
 ```
 
-Or manually:
-```bash
-ssh -L 5000:localhost:5000 root@138.199.229.229 -N
-```
+Opens at: http://localhost:5001
 
-Then open: http://localhost:5000
-
-**Pros:**
-- Direct access to live server data
-- No sync needed
-- Changes are immediate
-
-**Cons:**
-- Requires active SSH connection
-- Dependent on server availability
+**Note:** Tunnel maps remote 5000 → local 5001 to avoid AirPlay conflict.
 
 ---
 
-### Option 2: Local WebUI with Synced Data
-
-Sync server data locally and run WebUI:
+### Option 3: Sync Data from Server
 
 ```bash
 ./sync-from-server.sh
 ```
 
-This will:
-1. Download all memories from server
-2. Ask if you want to start local WebUI
-3. Run WebUI at http://localhost:5000
-
-**Pros:**
-- Works offline
-- Local backup of all data
-- Independent of server
-
-**Cons:**
-- Need to sync to get latest changes
-- Changes need to be pushed back to server
+Downloads all memories from server to local.
 
 ---
 
-### Option 3: Push Local Changes to Server
-
-If you make changes locally and want to sync back:
+### Option 4: Push Local Changes to Server
 
 ```bash
 ./push-to-server.sh
@@ -96,22 +105,30 @@ If you make changes locally and want to sync back:
 
 ## Scripts Reference
 
+### `start-local-webui.sh`
+Starts local WebUI on port 5001.
+
+```
+Usage: ./start-local-webui.sh
+Opens: http://localhost:5001
+Stop: Ctrl+C
+```
+
 ### `connect-webui.sh`
-Creates SSH tunnel to access remote WebUI locally.
+Creates SSH tunnel to access remote WebUI locally (port 5001).
 
 ```
 Usage: ./connect-webui.sh
-Opens: http://localhost:5000
+Opens: http://localhost:5001
 Stop: Ctrl+C
 ```
 
 ### `sync-from-server.sh`
-Backs up server memories to local and optionally starts local WebUI.
+Backs up server memories to local.
 
 ```
 Usage: ./sync-from-server.sh
 Downloads to: ~/Documents/ContextKeep/data/memories/
-Prompts: Start local WebUI? (y/n)
 ```
 
 ### `push-to-server.sh`
@@ -128,20 +145,30 @@ Prompts: Continue? (y/n)
 ## Data Storage
 
 Memories are stored as JSON files with MD5-hashed filenames.
+Tasks are stored in SQLite for column ordering + memories for content.
 
 **File structure:**
 ```
 ContextKeep/
 ├── data/
-│   └── memories/
-│       ├── 08df86450d3ddb1de10e235340b339a9.json
-│       ├── 139c8a8169df0235ae0062831b18392d.json
-│       └── ...
+│   ├── memories/
+│   │   ├── 08df86450d3ddb1de10e235340b339a9.json
+│   │   └── ...
+│   └── tasks.db           # Kanban task positions
 ├── core/
-│   └── memory_manager.py
-├── server.py          # MCP server
-├── webui.py           # Web UI
-└── venv/              # Python virtual environment
+│   ├── memory_manager.py
+│   └── task_manager.py    # Kanban logic
+├── templates/
+│   ├── index.html         # Memory Manager
+│   └── kanban.html        # Job Board
+├── static/
+│   ├── css/style.css
+│   └── js/
+│       ├── app.js         # Memory Manager
+│       └── kanban.js      # Job Board
+├── server.py              # MCP server
+├── webui.py               # Web UI + API
+└── venv/                  # Python virtual environment
 ```
 
 **Memory JSON format:**
@@ -245,9 +272,28 @@ ssh root@138.199.229.229 "ls /root/ContextKeep/data/memories/ | wc -l"
 # Restart MCP server
 ssh root@138.199.229.229 "systemctl restart contextkeep.service"
 
-# Start WebUI manually
-ssh root@138.199.229.229 "cd /root/ContextKeep && source venv/bin/activate && nohup venv/bin/python webui.py --host 0.0.0.0 --port 5000 > /tmp/webui.log 2>&1 &"
+# Start WebUI locally
+source venv/bin/activate && python webui.py
+
+# Run tests
+source venv/bin/activate && pytest tests/ -v
 ```
+
+---
+
+## Kanban Job Board API
+
+| Endpoint | Method | Purpose |
+|----------|--------|---------|
+| `/job-board` | GET | Render Kanban board |
+| `/api/tasks` | GET | List all tasks |
+| `/api/tasks` | POST | Create task |
+| `/api/tasks/<key>/move` | PUT | Move task to column |
+| `/api/tasks/<key>` | PUT | Update task |
+| `/api/tasks/<key>` | DELETE | Delete task |
+| `/api/tasks/sync` | POST | Sync memories → SQLite |
+
+**Task key format:** `job_task_<identifier>`
 
 ---
 
@@ -255,6 +301,7 @@ ssh root@138.199.229.229 "cd /root/ContextKeep && source venv/bin/activate && no
 
 | File | Purpose |
 |------|---------|
+| `start-local-webui.sh` | Start local WebUI on port 5001 |
 | `connect-webui.sh` | SSH tunnel to server WebUI |
 | `sync-from-server.sh` | Backup server data locally |
 | `push-to-server.sh` | Push local data to server |
@@ -262,4 +309,4 @@ ssh root@138.199.229.229 "cd /root/ContextKeep && source venv/bin/activate && no
 
 ---
 
-*Last updated: 2026-03-18*
+*Last updated: 2026-03-20*
