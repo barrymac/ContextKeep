@@ -293,5 +293,6 @@ def sync_tasks():
 
 if __name__ == '__main__':
     print("🌐 Starting ContextKeep V1.2 WebUI...")
-    print("📍 Access at: http://localhost:5000")
-    app.run(host='0.0.0.0', port=5000, debug=True)
+    print("📍 Access at: http://localhost:5001")
+    print("📋 Kanban Board: http://localhost:5001/job-board")
+    app.run(host='0.0.0.0', port=5001, debug=True)
