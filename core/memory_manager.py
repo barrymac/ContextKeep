@@ -123,6 +123,121 @@ class MemoryManager:
 
         return results
 
+    def search_snippets(self, query: str, max_chars: int = 150, limit: int = 10) -> list[dict]:
+        """
+        Search memories with improved snippet extraction.
+
+        Args:
+            query: Search string (case-insensitive)
+            max_chars: Maximum snippet length (default 150)
+            limit: Maximum results to return (default 10)
+
+        Returns:
+            List of dicts with keys: key, title, snippet, score, tags, updated
+
+        Raises:
+            ValueError: If query is empty or only whitespace
+        """
+        if not query or not query.strip():
+            raise ValueError("Query cannot be empty")
+
+        query_lower = query.lower()
+        results = []
+
+        # Get all memories
+        memories = self.list_memories()
+
+        for memory in memories:
+            # Calculate relevance score
+            score = 0.0
+            key_lower = memory.get('key', '').lower()
+            title_lower = memory.get('title', '').lower()
+            content_lower = memory.get('content', '').lower()
+
+            # Check if query appears in key (highest weight)
+            if query_lower in key_lower:
+                score += 3.0
+
+            # Check if query appears in title (medium weight)
+            if query_lower in title_lower:
+                score += 2.0
+
+            # Check if query appears in content (base weight)
+            if query_lower in content_lower:
+                score += 1.0
+
+            # Only include if query found somewhere
+            if score > 0:
+                # Extract snippet centered on match
+                snippet = self._extract_snippet(
+                    memory.get('content', ''),
+                    query_lower,
+                    max_chars
+                )
+
+                results.append({
+                    'key': memory.get('key'),
+                    'title': memory.get('title', 'Untitled'),
+                    'snippet': snippet,
+                    'score': score,
+                    'tags': memory.get('tags', []),
+                    'updated': memory.get('updated_at', memory.get('created_at', ''))
+                })
+
+        # Sort by score (highest first) and limit
+        results.sort(key=lambda x: x['score'], reverse=True)
+        return results[:limit]
+
+    def _extract_snippet(self, content: str, query: str, max_chars: int = 150) -> str:
+        """
+        Extract snippet centered on the first occurrence of query.
+
+        If query found, return ~max_chars/2 before and after the match.
+        If not found, return first max_chars of content.
+        """
+        if not content:
+            return ""
+
+        # Find first occurrence of query in content (case-insensitive)
+        content_lower = content.lower()
+        match_pos = content_lower.find(query)
+
+        if match_pos == -1:
+            # Query not in content, return start
+            return content[:max_chars] + ("..." if len(content) > max_chars else "")
+
+        # Calculate snippet boundaries
+        ellipsis_len = 3  # "..." is 3 chars
+
+        # Determine if we need ellipsis at start/end
+        needs_start_ellipsis = match_pos > max_chars // 2
+        needs_end_ellipsis = match_pos + len(query) + max_chars // 2 < len(content)
+
+        # Calculate available space
+        total_ellipsis = (needs_start_ellipsis * ellipsis_len) + (needs_end_ellipsis * ellipsis_len)
+        available_chars = max_chars - total_ellipsis
+        half_chars = max(0, available_chars // 2)
+
+        # Start position (don't go negative)
+        start = max(0, match_pos - half_chars)
+
+        # End position (don't exceed content length)
+        end = min(len(content), match_pos + len(query) + half_chars)
+
+        snippet = content[start:end]
+
+        # Add ellipsis if truncated
+        if start > 0:
+            snippet = "..." + snippet
+        if end < len(content):
+            snippet = snippet + "..."
+
+        # Final safety trim to ensure we don't exceed max_chars
+        if len(snippet) > max_chars:
+            snippet = snippet[:max_chars]
+
+        return snippet
+
     def delete_memory(self, key: str) -> bool:
         """Delete a memory by key."""
         file_path = self._get_file_path(key)
