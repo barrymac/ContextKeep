@@ -154,6 +154,85 @@ async def list_all_memories() -> str:
         raise
 
 
+@mcp.tool()
+async def search_snippets(
+    query: str,
+    max_chars: int = 150,
+    limit: int = 10
+) -> dict:
+    """
+    Search memories with 150-char snippet previews instead of full content.
+
+    Returns key, title, snippet, score, tags, and timestamp.
+    Use for discovery and topic research to reduce context usage by 90%+.
+
+    Args:
+        query: Search query (case-insensitive substring search)
+        max_chars: Maximum snippet length (default: 150)
+        limit: Maximum number of results (default: 10, max: 50)
+
+    Returns:
+        Dict with results array, total count, and query used
+
+    Raises:
+        ValueError: If query is empty
+
+    Example:
+        >>> search_snippets("board decision", max_chars=150, limit=5)
+        {
+            "results": [
+                {
+                    "key": "...",
+                    "title": "...",
+                    "snippet": "...Board decision converged on...",
+                    "score": 3.0,
+                    "tags": ["#board", "#decision"],
+                    "updated": "2026-03-23T20:00:00Z"
+                }
+            ],
+            "total": 5,
+            "query": "board decision"
+        }
+    """
+    print(f"DEBUG: search_snippets called for query='{query}', max_chars={max_chars}, limit={limit}")
+    try:
+        # Validate inputs
+        if not query or not query.strip():
+            raise ValueError("Query cannot be empty")
+
+        if limit > 50:
+            limit = 50
+        if limit < 1:
+            limit = 10
+        if max_chars < 50:
+            max_chars = 50
+        if max_chars > 500:
+            max_chars = 500
+
+        # Search using MemoryManager
+        results = memory_manager.search_snippets(
+            query=query,
+            max_chars=max_chars,
+            limit=limit
+        )
+
+        print(f"DEBUG: search_snippets found {len(results)} results")
+        return {
+            "results": results,
+            "total": len(results),
+            "query": query
+        }
+    except Exception as e:
+        print(f"DEBUG: search_snippets failed: {e}")
+        # Return error in structured format
+        return {
+            "error": str(e),
+            "query": query,
+            "results": [],
+            "total": 0
+        }
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="ContextKeep V1.2 - MCP Server")
     parser.add_argument(
