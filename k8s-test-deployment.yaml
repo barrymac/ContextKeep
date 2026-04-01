@@ -1,0 +1,85 @@
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: contextkeep-test
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: contextkeep-data
+  namespace: contextkeep-test
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: contextkeep-v2
+  namespace: contextkeep-test
+  labels:
+    app: contextkeep-v2
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: contextkeep-v2
+  template:
+    metadata:
+      labels:
+        app: contextkeep-v2
+    spec:
+      containers:
+        - name: contextkeep
+          image: reg.coining.it/contextkeep-v2:0.1.0
+          ports:
+            - containerPort: 5100
+              name: mcp
+            - containerPort: 5001
+              name: webui
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+          resources:
+            requests:
+              cpu: 100m
+              memory: 128Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 5001
+            initialDelaySeconds: 15
+            periodSeconds: 30
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 5001
+            initialDelaySeconds: 10
+            periodSeconds: 10
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: contextkeep-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: contextkeep-v2
+  namespace: contextkeep-test
+spec:
+  type: LoadBalancer
+  selector:
+    app: contextkeep-v2
+  ports:
+    - name: mcp
+      port: 5100
+      targetPort: 5100
+    - name: webui
+      port: 5001
+      targetPort: 5001

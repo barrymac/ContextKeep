@@ -296,7 +296,7 @@ def sync_tasks():
         return jsonify({'success': False, 'error': str(e)}), 500
 
 if __name__ == '__main__':
-    print("🌐 Starting ContextKeep V1.2 WebUI...")
-    print("📍 Access at: http://localhost:5001")
-    print("📋 Kanban Board: http://localhost:5001/job-board")
-    app.run(host='0.0.0.0', port=5001, debug=True)
+    import os
+    debug = os.environ.get('FLASK_DEBUG', '0') == '1'
+    port = int(os.environ.get('WEBUI_PORT', '5001'))
+    app.run(host='0.0.0.0', port=port, debug=debug)

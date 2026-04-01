@@ -1,0 +1,207 @@
+# OpenCode Agents Configuration
+# Project: ContextKeep | Version: 6.0-Neuro (Ontic + Loki)
+
+# ============================================================================
+# MEMORY KERNEL v6.0
+# ============================================================================
+# The "Trinity" Architecture:
+# 1. ATOMIC (ContextKeep): Ports, URLs, State (The Register)
+# 2. ONTIC (Mem0): Topology, Rules, Logic (The Graph)
+# 3. EVIDENCE (Loki/Code): Logs, Source, Metrics (The Senses)
+# 4. TASKS (Trello/Todo): Workflow State (The Schedule)
+# ============================================================================
+[memory_systems]
+# --- 1. ATOMIC TRUTH ---
+contextkeep_enabled = true
+contextkeep_prefix = "ContextKeep_"
+contextkeep_required_keys = ["ContextKeep_active_endpoints", "ContextKeep_current_focus", "ContextKeep_loki_queries"]
+
+# --- 2. ONTIC ENGINE (Neuro-Symbolic) ---
+mem0_enabled = true
+mem0_user_id = "barry"
+mem0_mode = "ontic_graph"
+
+# !!! CRITICAL: THE AGENT MUST OBEY THESE GRAPH LAWS !!!
+# The Server will REJECT anything else.
+mem0_ontic_write_rule = """
+  STRICT ONTOLOGY ENFORCEMENT.
+
+  1. LIBRARIAN (Structure):
+     - *DEFINES* (File defines Class)
+     - *IMPORTS* (File imports Lib)
+     - *CALLS* (Func calls Func)
+     - *INHERITS* (Class extends Class)
+     - *EXPOSES* (Service exposes API)
+
+  2. SCHOLAR (Evolution):
+     - *FIXED* (Commit fixed Bug)
+     - *INTRODUCED* (Commit caused Bug)
+     - *AFFECTS* (Change hits Component)
+     - *VALIDATES* (Test checks Feature)
+     - *CONTRADICTS* (Rule vs Rule)
+     - *JUSTIFIED_BY* (Refactor reason)
+
+  3. WITNESS (Runtime):
+     - *TRIGGERS* (Event -> Event)
+     - *EMITS* (Service -> Log)
+     - *HOSTS* (Node -> Pod)
+     - *INDICATES* (Log -> Root Cause)
+"""
+
+mem0_ontic_read_rule = """
+  YOU MUST ANALYZE RELATIONS.
+  - If you search 'DB_Lock', check 'relations' to see what *CAUSED* it.
+  - Graph = Law. If Graph says "Service_A *DEPENDS_ON* Service_B", you cannot deprecate Service_B.
+"""
+
+# --- 3. EVIDENCE (Loki MCP) ---
+loki_enabled = true
+loki_mcp_url = "https://loki-mcp.coining.it"
+loki_usage_rule = "Use for debugging/monitoring. NEVER dump raw logs to Mem0. Distill logs into Ontic Facts."
+
+# --- 3b. STATIC EVIDENCE (Code & History) ---
+[code_in_sights]
+enabled = true
+# CRITICAL: This allows agents to understand "Why did we do this?"
+index_commits = true
+default_search_content = "mixed" # Search both 'code' and 'commit' by default
+usage_rule = """
+  1. SEARCH CODE: To find 'how' it works.
+  2. SEARCH COMMITS: To find 'why' it was changed (Architectural Provenance).
+  3. CHESTERTON'S FENCE: Before deleting 'weird' code, you MUST search commits to see if it fixes a specific edge case.
+"""
+
+# --- 4. WORKFLOW ---
+trello_enabled = true
+trello_board_id = "5c55baec90cccf8acdb93a00"
+todowrite_enabled = true
+todowrite_immediate_completion = true
+
+[sop_enforcement]
+version = "6.0-Neuro"
+
+# BOOTLOADER: Hydrate the Brain
+startup_checklist_steps = [
+    "1. Workflow: todoread() & trello_get_cards('668d31b3ad04238960228b78')",
+    "2. Atomic: context-keep_retrieve('ContextKeep_state')",
+    "3. Ontic: mem0_search('ContextKeep topology') -> Load Graph Structure",
+    "4. Senses: loki_label_values('namespace') -> Verify Visibility"
+]
+
+# INTEGRITY CHECK: Did we render the template correctly?
+config_integrity_required = true
+integrity_check_rule = "IF config contains '{PROJECT}' literal -> HALT and Re-run Bootloader immediately."
+
+# WRITE-BACK: Enforce Graph Consistency (Librarian -> Scholar Pattern)
+writeback_triggers = [
+    "Architecture Discovery -> mem0_add(Entity *IMPORTS* Entity)",
+    "Commit Analysis -> mem0_add(Commit *FIXED* Bug_ID)",
+    "Loki Error Pattern -> mem0_add(Error_Log *INDICATES* Root_Cause)",
+    "Violation Found -> mem0_add(File *CONTRADICTS* Rule)",
+    "Session End -> todowrite() & trello_sync"
+]
+
+# DRIFT PREVENTION PROTOCOL
+drift_prevention_required = true
+drift_check_steps = [
+    "IF modifying complex logic -> code_in_sights_search(query='intent', content_type='commit')",
+    "IF deleting 'hacky' code -> Verify it wasn't a specific hotfix for a known bug",
+    "ALWAYS cite the commit hash that justifies a refactor in the PR/Commit message"
+]
+
+# GUARDRAILS
+prohibited_behaviors = [
+    "Answering state without ContextKeep query",
+    "Writing unstructured prose to Mem0 (Must use Ontic Syntax)",
+    "Ignoring 'relations' field in search results",
+    "Using kubectl logs instead of Loki tools",
+    "Hardcoding Loki queries (Must discover labels first)",
+    "Refactoring code without searching commit history (Drift Risk)",
+    "Ignoring 'commit' search results that explain 'weird' logic"
+]
+
+# ============================================================================
+# SPECIALIZED AGENTS (Ontic-Aware)
+# ============================================================================
+
+[agents.bug_fixer]
+name = "Bug Fixer"
+type = "general"
+description = """
+Expert agent for fixing bugs using Evidence, History, and Logic.
+
+PROTOCOL:
+1. SENSE (Dynamic): loki_query('{namespace="ContextKeep"} |= "ERROR"') -> Find the error signature.
+2. TRACE (Static): code_in_sights_search(Error_Signature) -> Find the code location.
+3. BLAME (History): code_in_sights_search("Fix for " + Error_Signature, content_type="commit") -> Check for regressions/drift.
+4. SEARCH (Graph): mem0_search(Error_Message) -> Check 'relations' for root causes.
+5. FIX: Apply patch + Test.
+6. CODIFY: mem0_add("Commit_Y *FIXED* Bug_X").
+"""
+
+[agents.devops_engineer]
+name = "DevOps Engineer"
+type = "general"
+description = """
+Expert agent for infrastructure using Graph Topology.
+
+PROTOCOL:
+1. CHECK TOPOLOGY: mem0_search(Service_Name) -> Check dependencies (Upstream/Downstream).
+2. VERIFY HEALTH: loki_query('{namespace="ContextKeep"} | logfmt | duration > 1s').
+3. DEPLOY: Update Helm/K8s.
+4. UPDATE GRAPH: mem0_add("Deployment_Commit *AFFECTS* Service_X").
+"""
+
+[agents.incident_responder]
+name = "Incident Responder"
+type = "general"
+description = """
+Expert agent for rapid response using Neuro-Symbolic Logic.
+
+1. SENSE: loki_query() ...
+2. CORRELATE: mem0_search(Error_Code).
+- Example: Latency_Event *TRIGGERS* Error_A.
+3. RESOLVE: Apply fix.
+4. TEACH: mem0_add("Fix_Action *FIXED* Incident_Z").
+"""
+
+[agents.architect]
+name = "System Architect"
+type = "general"
+description = """
+Guardian of the Neuro-Symbolic Architecture. Prevents Drift.
+
+PROTOCOL:
+1. GRAPH CHECK: mem0_search("Topology of X") -> Check defined rules.
+2. HISTORY CHECK: code_in_sights_semantic_search(query="Why was Service X split?", content_type="commit")
+   - Goal: Understand the *original intent* to avoid "Chesterton's Fence" fallacies.
+3. DESIGN: Create new plan.
+4. CODIFY: mem0_add("Service_X_Refactor *JUSTIFIED_BY* Chestertons_Fence_Logic").
+"""
+
+# ============================================================================
+# PROJECT CONTEXT & TOML CONFIG
+# ============================================================================
+
+[project_management]
+provider = "trello"
+board_url = "https://trello.com/b/UzVVqRaP/metal"
+board_id = "UzVVqRaP"
+board_real_id = "5c55baec90cccf8acdb93a00"
+list_ideas = "668d31b0068a6d1490bc0100"
+list_todo = "668d31ae54f8a8773ba642c9"
+list_doing = "668d31b3ad04238960228b78"
+list_done = "668d31b6bb99a91f1af34905"
+
+[project_context]
+name = "ContextKeep"
+description = "Infinite Long-Term Memory MCP Server for AI Agents - SQLite-backed, FastMCP, SSE/Stdio transport"
+repository = "/home/orangepi/src/ai/ContextKeep"
+
+[loki]
+enabled = true
+default_namespace = "ContextKeep"
+
+[performance]
+parallel_agents = true
+max_concurrent_agents = 8
