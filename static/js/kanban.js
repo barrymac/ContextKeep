@@ -1,222 +1,183 @@
-// ContextKeep - Kanban Job Board JavaScript Module
-
-// ─── Constants ───
-const COLUMNS = [
+const COLUMNS = (typeof BOARD_COLUMNS !== 'undefined' ? BOARD_COLUMNS : [
     { id: 'blocked', name: 'Blocked', icon: '🔴' },
-    { id: 'fabio', name: "Fabio's Queue", icon: '👤' },
     { id: 'ready', name: 'Ready', icon: '📋' },
     { id: 'in_progress', name: 'In Progress', icon: '⚡' },
     { id: 'done', name: 'Done', icon: '✅' },
-    { id: 'archive', name: 'Archive', icon: '📦' }
-];
+    { id: 'archive', name: 'Archive', icon: '📦' },
+]).map(c => typeof c === 'string' ? { id: c, name: c, icon: '📋' } : c);
 
-const COLUMN_ORDER = {
-    'blocked': 'fabio',
-    'fabio': 'ready',
-    'ready': 'in_progress',
-    'in_progress': 'done',
-    'done': 'archive',
-    'archive': null
-};
+const BOARD = typeof BOARD_ID !== 'undefined' ? BOARD_ID : 'default';
+const API_BASE = `/api/boards/${BOARD}/tasks`;
 
-const ASSIGNEE_COLORS = {
-    'fabio': { bg: 'rgba(251, 191, 36, 0.15)', text: '#fbbf24' },
-    'steve': { bg: 'rgba(124, 58, 237, 0.15)', text: '#a78bfa' },
-    'scout': { bg: 'rgba(0, 212, 255, 0.15)', text: '#00d4ff' },
-    'claude_code': { bg: 'rgba(59, 130, 246, 0.15)', text: '#3b82f6' }
-};
+const COLUMN_ORDER = (() => {
+    const order = {};
+    COLUMNS.forEach((col, i) => { order[col.id] = COLUMNS[i + 1]?.id || null; });
+    return order;
+})();
 
 const PRIORITY_COLORS = {
-    'high': { bg: 'rgba(239, 68, 68, 0.15)', text: '#ef4444' },
-    'medium': { bg: 'rgba(251, 191, 36, 0.15)', text: '#fbbf24' },
-    'low': { bg: 'rgba(34, 197, 94, 0.15)', text: '#22c55e' }
+    high:   { bg: 'rgba(239,68,68,0.15)',   text: '#ef4444' },
+    medium: { bg: 'rgba(251,191,36,0.15)',  text: '#fbbf24' },
+    low:    { bg: 'rgba(34,197,94,0.15)',   text: '#22c55e' },
 };
 
-// ─── State ───
 let tasks = [];
 let currentEditKey = null;
 let draggedTaskKey = null;
 
-// ─── Init ───
 document.addEventListener('DOMContentLoaded', () => {
+    populateColumnSelect('newTaskColumn');
     loadTasks();
     setupEventListeners();
+    loadBoardSwitcher();
 });
 
-// ─── API Functions ───
+function populateColumnSelect(selectId) {
+    const select = document.getElementById(selectId);
+    if (!select) return;
+    select.innerHTML = COLUMNS.map(c => `<option value="${c.id}">${c.name}</option>`).join('');
+}
 
-/**
- * Load all tasks from the API and render the board
- */
 async function loadTasks() {
     try {
-        const response = await fetch('/api/tasks');
-        const data = await response.json();
+        const res = await fetch(API_BASE);
+        const data = await res.json();
         if (data.success) {
             tasks = data.tasks || [];
             renderBoard();
             updateTaskCount();
         }
-    } catch (error) {
-        console.error('Error loading tasks:', error);
+    } catch (e) {
         showError('Failed to load tasks');
     }
 }
 
-/**
- * Create a new task
- * @param {Object} taskData - Task properties
- */
 async function createTask(taskData) {
     try {
-        const response = await fetch('/api/tasks', {
+        const res = await fetch(API_BASE, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(taskData)
+            body: JSON.stringify(taskData),
         });
-        const data = await response.json();
-        if (data.success) {
-            closeModal('newTaskModal');
-            loadTasks();
-        } else {
-            showError(data.error || 'Failed to create task');
-        }
-    } catch (error) {
-        console.error('Error creating task:', error);
+        const data = await res.json();
+        if (data.success) { closeAllModals(); loadTasks(); }
+        else showError(data.error || 'Failed to create task');
+    } catch (e) {
         showError('Failed to create task');
     }
 }
 
-/**
- * Move a task to a different column
- * @param {string} key - Task key
- * @param {string} column - Target column ID
- * @param {number} position - Position in column (optional)
- */
 async function moveTask(key, column, position = null) {
     try {
-        const response = await fetch(`/api/tasks/${encodeURIComponent(key)}/move`, {
+        const res = await fetch(`${API_BASE}/${encodeURIComponent(key)}/move`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ column, position })
+            body: JSON.stringify({ column, position }),
         });
-        const data = await response.json();
-        if (data.success) {
-            loadTasks();
-        } else {
-            showError(data.error || 'Failed to move task');
-        }
-    } catch (error) {
-        console.error('Error moving task:', error);
+        const data = await res.json();
+        if (data.success) loadTasks();
+        else showError(data.error || 'Failed to move task');
+    } catch (e) {
         showError('Failed to move task');
     }
 }
 
-/**
- * Update a task
- * @param {string} key - Task key
- * @param {Object} updates - Fields to update
- */
 async function updateTask(key, updates) {
     try {
-        const response = await fetch(`/api/tasks/${encodeURIComponent(key)}`, {
+        const res = await fetch(`${API_BASE}/${encodeURIComponent(key)}`, {
             method: 'PUT',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(updates)
+            body: JSON.stringify(updates),
         });
-        const data = await response.json();
-        if (data.success) {
-            closeModal('editTaskModal');
-            loadTasks();
-        } else {
-            showError(data.error || 'Failed to update task');
-        }
-    } catch (error) {
-        console.error('Error updating task:', error);
+        const data = await res.json();
+        if (data.success) { closeModal('editTaskModal'); loadTasks(); }
+        else showError(data.error || 'Failed to update task');
+    } catch (e) {
         showError('Failed to update task');
     }
 }
 
-/**
- * Delete a task
- * @param {string} key - Task key
- */
 async function deleteTask(key) {
-    if (!confirm('Are you sure you want to delete this task?')) return;
-
+    if (!confirm('Delete this task?')) return;
     try {
-        const response = await fetch(`/api/tasks/${encodeURIComponent(key)}`, {
-            method: 'DELETE'
-        });
-        const data = await response.json();
-        if (data.success) {
-            loadTasks();
-        } else {
-            showError(data.error || 'Failed to delete task');
-        }
-    } catch (error) {
-        console.error('Error deleting task:', error);
+        const res = await fetch(`${API_BASE}/${encodeURIComponent(key)}`, { method: 'DELETE' });
+        const data = await res.json();
+        if (data.success) loadTasks();
+        else showError(data.error || 'Failed to delete task');
+    } catch (e) {
         showError('Failed to delete task');
     }
 }
 
-/**
- * Sync tasks between memory store and SQLite index
- */
 async function syncTasks() {
-    const syncBtn = document.getElementById('syncBtn');
-    syncBtn.disabled = true;
-    syncBtn.textContent = 'Syncing...';
-
+    const btn = document.getElementById('syncBtn');
+    btn.disabled = true;
+    btn.textContent = 'Syncing...';
     try {
-        const response = await fetch('/api/tasks/sync', {
-            method: 'POST'
-        });
-        const data = await response.json();
-        if (data.success) {
-            loadTasks();
-            showSuccess(`Synced ${data.synced || 0} tasks`);
-        } else {
-            showError(data.error || 'Sync failed');
-        }
-    } catch (error) {
-        console.error('Error syncing tasks:', error);
+        const res = await fetch(`${API_BASE}/sync`, { method: 'POST' });
+        const data = await res.json();
+        if (data.success) { loadTasks(); showSuccess(`Synced ${data.synced_count || 0} tasks`); }
+        else showError(data.error || 'Sync failed');
+    } catch (e) {
         showError('Sync failed');
     } finally {
-        syncBtn.disabled = false;
-        syncBtn.textContent = 'Sync';
+        btn.disabled = false;
+        btn.textContent = '↻ Sync';
     }
 }
 
-// ─── Rendering Functions ───
+async function loadBoardSwitcher() {
+    try {
+        const res = await fetch('/api/boards');
+        const data = await res.json();
+        if (!data.success) return;
+        const list = document.getElementById('boardList');
+        if (!list) return;
+        list.innerHTML = data.boards.map(b => `
+            <a href="/board/${encodeURIComponent(b.board_id)}"
+               class="board-switcher-item${b.board_id === BOARD ? ' active' : ''}">
+                📋 ${escapeHtml(b.name)}
+            </a>
+        `).join('');
+    } catch (e) {}
+}
 
-/**
- * Render the complete Kanban board
- */
+async function createBoard() {
+    const board_id = document.getElementById('newBoardId').value.trim().replace(/\s+/g, '_').toLowerCase();
+    const name = document.getElementById('newBoardName').value.trim();
+    const description = document.getElementById('newBoardDesc').value.trim();
+    if (!board_id || !name) { alert('Board ID and name are required'); return; }
+    try {
+        const res = await fetch('/api/boards', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ board_id, name, description }),
+        });
+        const data = await res.json();
+        if (data.success) {
+            window.location.href = `/board/${board_id}`;
+        } else {
+            showError(data.error || 'Failed to create board');
+        }
+    } catch (e) {
+        showError('Failed to create board');
+    }
+}
+
 function renderBoard() {
     const board = document.getElementById('kanbanBoard');
     board.innerHTML = '';
-
-    COLUMNS.forEach(col => {
-        const columnEl = createColumn(col);
-        board.appendChild(columnEl);
-    });
+    COLUMNS.forEach(col => board.appendChild(createColumn(col)));
 }
 
-/**
- * Create a column element
- * @param {Object} col - Column definition
- * @returns {HTMLElement}
- */
 function createColumn(col) {
     const columnTasks = tasks.filter(t => t.column === col.id);
-    const column = document.createElement('div');
-    column.className = 'kanban-column';
-    column.dataset.columnId = col.id;
-
-    column.innerHTML = `
+    const el = document.createElement('div');
+    el.className = 'kanban-column';
+    el.dataset.columnId = col.id;
+    el.innerHTML = `
         <div class="column-header">
-            <span class="column-icon">${col.icon}</span>
+            <span class="column-icon">${col.icon || '📋'}</span>
             <h3 class="column-title">${escapeHtml(col.name)}</h3>
             <span class="column-count">${columnTasks.length}</span>
         </div>
@@ -224,56 +185,35 @@ function createColumn(col) {
             ${columnTasks.map(task => createTaskCard(task)).join('')}
         </div>
     `;
-
-    // Setup drop zone
-    const dropZone = column.querySelector('.column-body');
+    const dropZone = el.querySelector('.column-body');
     dropZone.addEventListener('dragover', handleDragOver);
     dropZone.addEventListener('dragleave', handleDragLeave);
     dropZone.addEventListener('drop', handleDrop);
-
-    return column;
+    return el;
 }
 
-/**
- * Create a task card HTML string
- * @param {Object} task - Task object
- * @returns {string}
- */
 function createTaskCard(task) {
     const priority = task.priority || 'medium';
     const priorityStyle = PRIORITY_COLORS[priority] || PRIORITY_COLORS.medium;
-    const assignee = task.assignee || '';
-    const assigneeStyle = assignee && ASSIGNEE_COLORS[assignee]
-        ? ASSIGNEE_COLORS[assignee]
-        : null;
-
-    const taskId = task.key.replace('job_task_', 'T-').substring(0, 8);
+    const taskId = task.key.replace('job_task_', 'T-').substring(0, 10);
     const canMoveNext = COLUMN_ORDER[task.column] !== null;
-
     return `
         <div class="task-card" draggable="true" data-task-key="${escapeHtml(task.key)}">
             <div class="task-header">
                 <span class="task-id">${escapeHtml(taskId)}</span>
-                <span class="task-priority" style="background: ${priorityStyle.bg}; color: ${priorityStyle.text}">
+                <span class="task-priority" style="background:${priorityStyle.bg};color:${priorityStyle.text}">
                     ${escapeHtml(priority.toUpperCase())}
                 </span>
             </div>
             <div class="task-title">${escapeHtml(task.title || 'Untitled Task')}</div>
-            ${assignee ? `
-                <span class="task-assignee" style="background: ${assigneeStyle.bg}; color: ${assigneeStyle.text}">
-                    ${escapeHtml(assignee)}
-                </span>
-            ` : ''}
             <div class="task-actions">
-                ${canMoveNext ? `<button class="task-action-btn" onclick="moveToNext('${escapeHtml(task.key)}', '${task.column}')" title="Move to next column">→</button>` : ''}
-                <button class="task-action-btn" onclick="openEditModal('${escapeHtml(task.key)}')" title="Edit task">✏️</button>
-                <button class="task-action-btn task-action-delete" onclick="deleteTask('${escapeHtml(task.key)}')" title="Delete task">🗑️</button>
+                ${canMoveNext ? `<button class="task-action-btn" onclick="moveToNext('${escapeHtml(task.key)}','${task.column}')" title="Move forward">→</button>` : ''}
+                <button class="task-action-btn" onclick="openEditModal('${escapeHtml(task.key)}')" title="Edit">✏️</button>
+                <button class="task-action-btn task-action-delete" onclick="deleteTask('${escapeHtml(task.key)}')" title="Delete">🗑️</button>
             </div>
         </div>
     `;
 }
-
-// ─── Drag and Drop Handlers ───
 
 function handleDragStart(e) {
     draggedTaskKey = e.target.dataset.taskKey;
@@ -284,9 +224,7 @@ function handleDragStart(e) {
 
 function handleDragEnd(e) {
     e.target.classList.remove('dragging');
-    document.querySelectorAll('.column-body').forEach(col => {
-        col.classList.remove('drag-over');
-    });
+    document.querySelectorAll('.column-body').forEach(c => c.classList.remove('drag-over'));
     draggedTaskKey = null;
 }
 
@@ -296,169 +234,120 @@ function handleDragOver(e) {
     e.currentTarget.classList.add('drag-over');
 }
 
-function handleDragLeave(e) {
-    e.currentTarget.classList.remove('drag-over');
-}
+function handleDragLeave(e) { e.currentTarget.classList.remove('drag-over'); }
 
 function handleDrop(e) {
     e.preventDefault();
     e.currentTarget.classList.remove('drag-over');
-
     const targetColumn = e.currentTarget.dataset.column;
     if (!draggedTaskKey || !targetColumn) return;
-
-    // Calculate drop position based on Y coordinate
     const cards = e.currentTarget.querySelectorAll('.task-card');
     let position = 0;
-
-    cards.forEach((card, index) => {
+    cards.forEach((card, i) => {
         if (card.dataset.taskKey !== draggedTaskKey) {
             const rect = card.getBoundingClientRect();
-            if (e.clientY > rect.top + rect.height / 2) {
-                position = index + 1;
-            }
+            if (e.clientY > rect.top + rect.height / 2) position = i + 1;
         }
     });
-
     moveTask(draggedTaskKey, targetColumn, position);
 }
 
-// ─── Quick Actions ───
-
-/**
- * Move task to the next column in workflow
- * @param {string} key - Task key
- * @param {string} currentColumn - Current column ID
- */
 function moveToNext(key, currentColumn) {
-    const nextColumn = COLUMN_ORDER[currentColumn];
-    if (nextColumn) {
-        moveTask(key, nextColumn);
-    }
+    const next = COLUMN_ORDER[currentColumn];
+    if (next) moveTask(key, next);
 }
 
-// ─── Modal Functions ───
-
-/**
- * Open the edit modal for a task
- * @param {string} key - Task key
- */
 function openEditModal(key) {
     const task = tasks.find(t => t.key === key);
     if (!task) return;
-
     currentEditKey = key;
     document.getElementById('editTaskTitle').value = task.title || '';
     document.getElementById('editTaskContent').value = task.content || '';
     document.getElementById('editTaskPriority').value = task.priority || 'medium';
-    document.getElementById('editTaskAssignee').value = task.assignee || '';
-
     document.getElementById('editTaskModal').style.display = 'block';
 }
 
-/**
- * Close a modal by ID
- * @param {string} modalId - Modal element ID
- */
-function closeModal(modalId) {
-    document.getElementById(modalId).style.display = 'none';
-    if (modalId === 'editTaskModal') {
-        currentEditKey = null;
-    }
+function closeModal(id) {
+    document.getElementById(id).style.display = 'none';
+    if (id === 'editTaskModal') currentEditKey = null;
 }
 
-/**
- * Close all open modals
- */
 function closeAllModals() {
-    document.querySelectorAll('.modal').forEach(modal => {
-        modal.style.display = 'none';
-    });
+    document.querySelectorAll('.modal').forEach(m => m.style.display = 'none');
     currentEditKey = null;
 }
 
-// ─── Event Listeners ───
-
 function setupEventListeners() {
-    // New Task button
     document.getElementById('newTaskBtn').addEventListener('click', () => {
         document.getElementById('newTaskModal').style.display = 'block';
     });
 
-    // Create Task button
     document.getElementById('createTaskBtn').addEventListener('click', () => {
         const taskData = {
-            id: document.getElementById('newTaskId').value.trim(),
+            key: document.getElementById('newTaskId').value.trim(),
             title: document.getElementById('newTaskTitle').value.trim(),
             content: document.getElementById('newTaskContent').value.trim(),
             column: document.getElementById('newTaskColumn').value,
             priority: document.getElementById('newTaskPriority').value,
-            assignee: document.getElementById('newTaskAssignee').value
         };
-
-        if (!taskData.title) {
-            alert('Task title is required');
-            return;
-        }
-
+        if (!taskData.title) { alert('Task title is required'); return; }
         createTask(taskData);
     });
 
-    // Save Edit button
     document.getElementById('saveTaskBtn').addEventListener('click', () => {
         if (!currentEditKey) return;
-
-        const updates = {
+        updateTask(currentEditKey, {
             title: document.getElementById('editTaskTitle').value.trim(),
             content: document.getElementById('editTaskContent').value.trim(),
             priority: document.getElementById('editTaskPriority').value,
-            assignee: document.getElementById('editTaskAssignee').value
-        };
-
-        updateTask(currentEditKey, updates);
+        });
     });
 
-    // Sync button
     document.getElementById('syncBtn').addEventListener('click', syncTasks);
 
-    // Modal close buttons
+    const boardSwitcherBtn = document.getElementById('boardSwitcherBtn');
+    const boardSwitcherMenu = document.getElementById('boardSwitcherMenu');
+    if (boardSwitcherBtn) {
+        boardSwitcherBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            const isVisible = boardSwitcherMenu.style.display !== 'none';
+            boardSwitcherMenu.style.display = isVisible ? 'none' : 'block';
+        });
+        document.addEventListener('click', () => { boardSwitcherMenu.style.display = 'none'; });
+    }
+
+    const newBoardBtn = document.getElementById('newBoardBtn');
+    if (newBoardBtn) {
+        newBoardBtn.addEventListener('click', () => {
+            boardSwitcherMenu.style.display = 'none';
+            document.getElementById('newBoardModal').style.display = 'block';
+        });
+    }
+
+    const createBoardBtn = document.getElementById('createBoardBtn');
+    if (createBoardBtn) createBoardBtn.addEventListener('click', createBoard);
+
     document.querySelectorAll('.modal .close').forEach(btn => {
         btn.addEventListener('click', closeAllModals);
     });
 
-    // Close modal on outside click
     window.addEventListener('click', (e) => {
-        if (e.target.classList.contains('modal')) {
-            closeAllModals();
-        }
+        if (e.target.classList.contains('modal')) closeAllModals();
     });
 
-    // Search functionality
     document.getElementById('searchInput').addEventListener('input', (e) => {
         filterTasks(e.target.value.toLowerCase());
     });
 
-    // Setup drag events on task cards (delegated)
     document.getElementById('kanbanBoard').addEventListener('dragstart', (e) => {
-        if (e.target.classList.contains('task-card')) {
-            handleDragStart(e);
-        }
+        if (e.target.classList.contains('task-card')) handleDragStart(e);
     });
 
     document.getElementById('kanbanBoard').addEventListener('dragend', (e) => {
-        if (e.target.classList.contains('task-card')) {
-            handleDragEnd(e);
-        }
+        if (e.target.classList.contains('task-card')) handleDragEnd(e);
     });
 }
 
-// ─── Utility Functions ───
-
-/**
- * Escape HTML to prevent XSS
- * @param {string} text - Text to escape
- * @returns {string}
- */
 function escapeHtml(text) {
     if (!text) return '';
     const div = document.createElement('div');
@@ -466,48 +355,18 @@ function escapeHtml(text) {
     return div.innerHTML;
 }
 
-/**
- * Update the task count in header
- */
 function updateTaskCount() {
-    const countEl = document.getElementById('taskCount');
-    if (countEl) {
-        countEl.textContent = tasks.length;
-    }
+    const el = document.getElementById('taskCount');
+    if (el) el.textContent = tasks.length;
 }
 
-/**
- * Filter tasks by search query
- * @param {string} query - Search query
- */
 function filterTasks(query) {
-    const cards = document.querySelectorAll('.task-card');
-
-    cards.forEach(card => {
+    document.querySelectorAll('.task-card').forEach(card => {
         const title = card.querySelector('.task-title')?.textContent.toLowerCase() || '';
         const key = card.dataset.taskKey?.toLowerCase() || '';
-
-        if (title.includes(query) || key.includes(query)) {
-            card.style.display = '';
-        } else {
-            card.style.display = 'none';
-        }
+        card.style.display = (title.includes(query) || key.includes(query)) ? '' : 'none';
     });
 }
 
-/**
- * Show success message
- * @param {string} message
- */
-function showSuccess(message) {
-    // Simple alert for now - could be enhanced with toast notifications
-    console.log('Success:', message);
-}
-
-/**
- * Show error message
- * @param {string} message
- */
-function showError(message) {
-    alert('Error: ' + message);
-}
+function showSuccess(msg) { console.log('Success:', msg); }
+function showError(msg) { alert('Error: ' + msg); }

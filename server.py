@@ -233,6 +233,88 @@ async def search_snippets(
         }
 
 
+@mcp.tool()
+async def list_boards() -> str:
+    """List all Kanban boards."""
+    from core.task_manager import task_manager as tm
+    boards = tm.list_boards()
+    if not boards:
+        return "No boards found."
+    lines = [f"📋 {b['board_id']} — {b['name']} ({b['description']})" for b in boards]
+    return "\n".join(lines)
+
+
+@mcp.tool()
+async def create_board(board_id: str, name: str, description: str = "") -> str:
+    """Create a new Kanban board.
+
+    Args:
+        board_id: Unique slug for the board (e.g. 'freebeer', 'legalease').
+        name: Human-readable board name.
+        description: Optional description.
+    """
+    from core.task_manager import task_manager as tm
+    board_id = board_id.strip().replace(" ", "_").lower()
+    if tm.get_board(board_id):
+        return f"❌ Board '{board_id}' already exists."
+    board = tm.create_board(board_id=board_id, name=name, description=description)
+    return f"✅ Board created: '{board['name']}' (ID: {board['board_id']})"
+
+
+@mcp.tool()
+async def list_tasks(board_id: str = "default") -> str:
+    """List all tasks on a Kanban board.
+
+    Args:
+        board_id: Board to query (default: 'default').
+    """
+    from core.task_manager import task_manager as tm
+    tasks = tm.get_all_tasks(board_id=board_id)
+    if not tasks:
+        return f"No tasks on board '{board_id}'."
+    lines = [f"[{t['column'].upper()}] {t['title']} (id: {t['task_id']})" for t in tasks]
+    return f"📋 {len(tasks)} tasks on '{board_id}':\n" + "\n".join(lines)
+
+
+@mcp.tool()
+async def create_kanban_task(
+    title: str,
+    board_id: str = "default",
+    column: str = "ready",
+    description: str = "",
+) -> str:
+    """Create a task on a Kanban board.
+
+    Args:
+        title: Task title.
+        board_id: Target board ID (default: 'default').
+        column: Initial column (default: 'ready').
+        description: Optional task description.
+    """
+    from core.task_manager import task_manager as tm
+    import uuid
+    task_id = f"job_task_{board_id}_{uuid.uuid4().hex[:8]}"
+    task = tm.create_task(task_id=task_id, title=title, column=column,
+                          description=description, board_id=board_id)
+    memory_manager.store_memory(task_id, description or title, [], title)
+    return f"✅ Task created: '{task['title']}' in [{task['column']}] on board '{board_id}' (id: {task_id})"
+
+
+@mcp.tool()
+async def move_kanban_task(task_id: str, column: str) -> str:
+    """Move a Kanban task to a different column.
+
+    Args:
+        task_id: The task's full ID (e.g. 'job_task_default_abc123').
+        column: Target column ID (e.g. 'in_progress', 'done').
+    """
+    from core.task_manager import task_manager as tm
+    task = tm.move_task(task_id, column)
+    if task is None:
+        return f"❌ Task '{task_id}' not found."
+    return f"✅ Task '{task['title']}' moved to [{task['column']}]"
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="ContextKeep V1.2 - MCP Server")
     parser.add_argument(

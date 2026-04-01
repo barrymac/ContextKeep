@@ -1159,3 +1159,47 @@ header h1 {
         padding: 1rem;
     }
 }
+.board-switcher-wrap {
+    position: relative;
+}
+
+.board-switcher-menu {
+    position: absolute;
+    top: calc(100% + 6px);
+    right: 0;
+    min-width: 180px;
+    background: var(--surface, #1e1e2e);
+    border: 1px solid var(--border, #313244);
+    border-radius: 8px;
+    padding: 4px;
+    z-index: 100;
+    box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+}
+
+.board-switcher-item {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    text-align: left;
+    background: none;
+    border: none;
+    border-radius: 6px;
+    color: var(--text, #cdd6f4);
+    font-size: 0.875rem;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.board-switcher-item:hover {
+    background: var(--hover, rgba(255,255,255,0.06));
+}
+
+.board-switcher-item.active {
+    background: var(--primary-dim, rgba(137,180,250,0.15));
+    color: var(--primary, #89b4fa);
+}
+
+.new-board-item {
+    color: var(--primary, #89b4fa);
+}

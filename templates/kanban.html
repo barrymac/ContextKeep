@@ -4,11 +4,16 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>ContextKeep - Job Board</title>
+    <title>{{ board.name }} — ContextKeep Kanban</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/static/css/style.css">
+    <script>
+        const BOARD_ID = {{ board.board_id | tojson }};
+        const BOARD_NAME = {{ board.name | tojson }};
+        const BOARD_COLUMNS = {{ board.columns | tojson }};
+    </script>
 </head>
 
 <body>
@@ -19,7 +24,7 @@
                     <span class="logo-icon">📋</span>
                     <div>
                         <h1>ContextKeep</h1>
-                        <p class="subtitle">Job Board <span class="version-badge">Kanban</span></p>
+                        <p class="subtitle"><span id="boardNameDisplay">{{ board.name }}</span> <span class="version-badge">Kanban</span></p>
                     </div>
                 </div>
                 <div class="header-stats">
@@ -38,6 +43,14 @@
                     <input type="text" id="searchInput" placeholder="Search tasks by title or content..." />
                 </div>
                 <div class="kanban-actions">
+                    <div class="board-switcher-wrap">
+                        <button id="boardSwitcherBtn" class="btn btn-view">⊞ Boards ▾</button>
+                        <div id="boardSwitcherMenu" class="board-switcher-menu" style="display:none;">
+                            <div id="boardList"></div>
+                            <hr style="margin:4px 0; border-color: var(--border);">
+                            <button id="newBoardBtn" class="board-switcher-item new-board-item">+ New Board</button>
+                        </div>
+                    </div>
                     <button id="syncBtn" class="btn btn-secondary" title="Sync Tasks">↻ Sync</button>
                     <button id="newTaskBtn" class="btn btn-primary">+ New Task</button>
                     <a href="/" class="btn btn-view">🧠 Memories</a>
@@ -45,7 +58,6 @@
             </div>
 
             <div id="kanbanBoard" class="kanban-board">
-                <!-- Columns will be rendered by kanban.js -->
             </div>
         </main>
     </div>
@@ -68,12 +80,7 @@
             <div class="form-row">
                 <div>
                     <label class="field-label">Column</label>
-                    <select id="newTaskColumn" class="edit-title">
-                        <option value="ready">Ready</option>
-                        <option value="blocked">Blocked</option>
-                        <option value="fabio_queue">Fabio's Queue</option>
-                        <option value="in_progress">In Progress</option>
-                    </select>
+                    <select id="newTaskColumn" class="edit-title"></select>
                 </div>
                 <div>
                     <label class="field-label">Priority</label>
@@ -81,16 +88,6 @@
                         <option value="medium">Medium</option>
                         <option value="high">High</option>
                         <option value="low">Low</option>
-                    </select>
-                </div>
-                <div>
-                    <label class="field-label">Assignee</label>
-                    <select id="newTaskAssignee" class="edit-title">
-                        <option value="">Unassigned</option>
-                        <option value="fabio">Fabio</option>
-                        <option value="steve">Steve</option>
-                        <option value="scout">Scout</option>
-                        <option value="claude_code">Claude Code</option>
                     </select>
                 </div>
             </div>
@@ -123,20 +120,28 @@
                         <option value="low">Low</option>
                     </select>
                 </div>
-                <div>
-                    <label class="field-label">Assignee</label>
-                    <select id="editTaskAssignee" class="edit-title">
-                        <option value="">Unassigned</option>
-                        <option value="fabio">Fabio</option>
-                        <option value="steve">Steve</option>
-                        <option value="scout">Scout</option>
-                        <option value="claude_code">Claude Code</option>
-                    </select>
-                </div>
             </div>
 
             <div class="modal-actions">
                 <button id="saveTaskBtn" class="btn btn-primary">Save Changes</button>
+                <button class="btn btn-secondary close">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- New Board Modal -->
+    <div id="newBoardModal" class="modal">
+        <div class="modal-content modal-content--narrow">
+            <span class="close">&times;</span>
+            <h2>Create New Board</h2>
+            <label class="field-label">Board ID <span class="field-hint">(slug, e.g. freebeer)</span></label>
+            <input type="text" id="newBoardId" class="edit-title" placeholder="e.g. freebeer" />
+            <label class="field-label">Name</label>
+            <input type="text" id="newBoardName" class="edit-title" placeholder="e.g. FreeBeer" />
+            <label class="field-label">Description <span class="field-hint">(optional)</span></label>
+            <input type="text" id="newBoardDesc" class="edit-title" placeholder="Optional description" />
+            <div class="modal-actions">
+                <button id="createBoardBtn" class="btn btn-primary">Create Board</button>
                 <button class="btn btn-secondary close">Cancel</button>
             </div>
         </div>
